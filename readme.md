@@ -1,6 +1,6 @@
-# 🤖 MARK XXXIX-OR (39)
+# 🤖 REYA
 
-### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
+### The Ultimate Cross-Platform Personal AI Assistant — used from  FatihMakes
 
 🎬 Watch the full setup video on YouTube — [@FatihMakes](https://www.youtube.com/@FatihMakes)
 
