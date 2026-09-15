@@ -1,0 +1,13 @@
+{
+    "gemini_api_key": "",
+    "voice_name": "",
+    "llm_api_key": "",
+    "llm_base_url": "",
+    "llm_model": "",
+    "llm_model_name": "",
+    "notion_api_key": "",
+    "notion_notes_db": "",
+    "notion_tasks_db": "",
+    "os_system": "",
+    "_note": "Copy this file to api_keys.json and fill your keys (NEVER commit real keys)"
+}
