@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.hypothesis/
+
+# Env / secrets-adjacent runtime files (NEVER commit real keys)
+.env
+*.log
+agent.log
+
+# Personal credentials / pairing secrets (NEVER push — real keys inside)
+config/api_keys.json
+config/companion.json
+config/termux.json
+config/tg_*.json
+config/adb_devices.json
+
+# Pairing QR images (QR payload me phone secrets hote hain)
+reya-*.png
+reya-pair-qr.png
+
+# Runtime state (regenerates itself)
+missions/_inbox/
+missions/.done.json
+config/adb_apps/
+*.tmp
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build outputs
+dist/
+build/
+*.apk
