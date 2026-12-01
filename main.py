@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import re
 import threading
 import time
@@ -7,9 +8,6 @@ import sys
 import traceback
 from pathlib import Path
 
-import sounddevice as sd
-from google import genai
-from google.genai import types
 from ui import MomoUI
 from agent.notify import get_notify_center, run_background, format_notification
 from memory.memory_manager import (
@@ -17,30 +15,57 @@ from memory.memory_manager import (
     should_extract_memory, extract_memory
 )
 
-from actions.file_processor import file_processor
-from actions.flight_finder     import flight_finder
-from actions.open_app          import open_app
-from actions.weather_report    import weather_action
-from actions.send_message      import send_message
-from actions.reminder          import reminder
-from actions.computer_settings import computer_settings
-from actions.screen_processor  import screen_process
-from actions.youtube_video     import youtube_video
-from actions.desktop           import desktop_control
-from actions.browser_control   import browser_control
-from actions.file_controller   import file_controller
-from actions.code_helper       import code_helper
-from actions.dev_agent         import dev_agent
-from actions.coding_agent      import coding_agent
-from actions.web_search        import web_search as web_search_action
-from actions.computer_control  import computer_control
-from actions.game_updater      import game_updater
-from actions.adb_control       import adb_control
-from actions.phone_agent       import phone_agent
-from actions.router_control    import router_control
-from actions.notion_control    import notion_control
-from actions.termux_control    import termux_control
-from actions.mission_control   import mission_control
+# google.genai / sounddevice take 2-45s to import on some machines. They are
+# only needed once the live voice session starts (after the window is shown),
+# so they are imported lazily inside the methods that actually use them.
+
+def _genai():
+    from google import genai
+    return genai
+
+
+def _types():
+    from google.genai import types
+    return types
+
+# ---- Lazy action loading -----------------------------------------------
+# Action modules pull heavy deps (playwright, pandas, cv2, pyautogui,
+# faster-whisper, …). Importing all of them at startup makes the app feel
+# slow on every laptop, so a module is imported only the first time the
+# model actually calls that tool. Python caches modules, so the first call
+# pays the import cost and every later call is free.
+_ACTION_MODULES: dict[str, tuple[str, str]] = {
+    "open_app":          ("actions.open_app",          "open_app"),
+    "weather_action":    ("actions.weather_report",    "weather_action"),
+    "browser_control":   ("actions.browser_control",   "browser_control"),
+    "file_controller":   ("actions.file_controller",   "file_controller"),
+    "send_message":      ("actions.send_message",      "send_message"),
+    "reminder":          ("actions.reminder",          "reminder"),
+    "youtube_video":     ("actions.youtube_video",     "youtube_video"),
+    "file_processor":    ("actions.file_processor",    "file_processor"),
+    "screen_process":    ("actions.screen_processor",  "screen_process"),
+    "computer_settings": ("actions.computer_settings", "computer_settings"),
+    "desktop_control":   ("actions.desktop",           "desktop_control"),
+    "code_helper":       ("actions.code_helper",       "code_helper"),
+    "dev_agent":         ("actions.dev_agent",         "dev_agent"),
+    "coding_agent":      ("actions.coding_agent",      "coding_agent"),
+    "web_search_action": ("actions.web_search",        "web_search"),
+    "computer_control":  ("actions.computer_control",  "computer_control"),
+    "game_updater":      ("actions.game_updater",      "game_updater"),
+    "flight_finder":     ("actions.flight_finder",     "flight_finder"),
+    "adb_control":       ("actions.adb_control",       "adb_control"),
+    "router_control":    ("actions.router_control",    "router_control"),
+    "phone_agent":       ("actions.phone_agent",       "phone_agent"),
+    "notion_control":    ("actions.notion_control",    "notion_control"),
+    "termux_control":    ("actions.termux_control",    "termux_control"),
+    "mission_control":   ("actions.mission_control",   "mission_control"),
+}
+
+
+def _action(name: str):
+    """Get an action callable, importing its module on first use."""
+    mod_path, attr = _ACTION_MODULES[name]
+    return getattr(importlib.import_module(mod_path), attr)
 
 
 def get_base_dir():
@@ -941,8 +966,9 @@ class MomoLive:
             print(f"[MOMO] ❌ Notify pump: {e}")
             raise
 
-    def _build_config(self) -> types.LiveConnectConfig:
+    def _build_config(self):
         from datetime import datetime
+        types = _types()
 
         memory     = load_memory()
         mem_str    = format_memory_for_prompt(memory)
@@ -990,7 +1016,8 @@ class MomoLive:
             _cfg_kwargs["thinking_config"] = _thinking
         return types.LiveConnectConfig(**_cfg_kwargs)
 
-    async def _execute_tool(self, fc) -> types.FunctionResponse:
+    async def _execute_tool(self, fc) -> "types.FunctionResponse":
+        types = _types()
         name = fc.name
         args = dict(fc.args or {})
 
@@ -1015,45 +1042,45 @@ class MomoLive:
 
         try:
             if name == "open_app":
-                r = await loop.run_in_executor(None, lambda: open_app(parameters=args, response=None, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("open_app")(parameters=args, response=None, player=self.ui))
                 result = r or f"Opened {args.get('app_name')}."
 
             elif name == "weather_report":
-                r = await loop.run_in_executor(None, lambda: weather_action(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("weather_action")(parameters=args, player=self.ui))
                 result = r or "Weather delivered."
 
             elif name == "browser_control":
-                r = await loop.run_in_executor(None, lambda: browser_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("browser_control")(parameters=args, player=self.ui))
                 result = r or "Done."
 
             elif name == "file_controller":
-                r = await loop.run_in_executor(None, lambda: file_controller(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("file_controller")(parameters=args, player=self.ui))
                 result = r or "Done."
 
             elif name == "send_message":
-                r = await loop.run_in_executor(None, lambda: send_message(parameters=args, response=None, player=self.ui, session_memory=None))
+                r = await loop.run_in_executor(None, lambda: _action("send_message")(parameters=args, response=None, player=self.ui, session_memory=None))
                 result = r or f"Message sent to {args.get('receiver')}."
 
             elif name == "reminder":
-                r = await loop.run_in_executor(None, lambda: reminder(parameters=args, response=None, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("reminder")(parameters=args, response=None, player=self.ui))
                 result = r or "Reminder set."
 
             elif name == "youtube_video":
-                r = await loop.run_in_executor(None, lambda: youtube_video(parameters=args, response=None, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("youtube_video")(parameters=args, response=None, player=self.ui))
                 result = r or "Done."
             elif name == "file_processor":
                 if not args.get("file_path") and self.ui.current_file:
                     args["file_path"] = self.ui.current_file
                 r = await loop.run_in_executor(
                     None,
-                    lambda: file_processor(parameters=args, player=self.ui, speak=self.speak)
+                    lambda: _action("file_processor")(parameters=args, player=self.ui, speak=self.speak)
                 )
                 result = r or "Done."
 
 
             elif name == "screen_process":
                 threading.Thread(
-                    target=screen_process,
+                    target=_action("screen_process"),
                     kwargs={"parameters": args, "response": None,
                             "player": self.ui, "session_memory": None},
                     daemon=True
@@ -1061,15 +1088,15 @@ class MomoLive:
                 result = "Vision module activated. Stay completely silent — vision module will speak directly."
 
             elif name == "computer_settings":
-                r = await loop.run_in_executor(None, lambda: computer_settings(parameters=args, response=None, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("computer_settings")(parameters=args, response=None, player=self.ui))
                 result = r or "Done."
 
             elif name == "desktop_control":
-                r = await loop.run_in_executor(None, lambda: desktop_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("desktop_control")(parameters=args, player=self.ui))
                 result = r or "Done."
 
             elif name == "code_helper":
-                r = await loop.run_in_executor(None, lambda: code_helper(parameters=args, player=self.ui, speak=self.speak))
+                r = await loop.run_in_executor(None, lambda: _action("code_helper")(parameters=args, player=self.ui, speak=self.speak))
                 result = r or "Done."
 
             elif name == "dev_agent":
@@ -1077,7 +1104,7 @@ class MomoLive:
                 self.ui.write_log(f"[bg-start] dev_agent: {goal[:70]}")
                 run_background(
                     "dev_agent", goal,
-                    lambda: dev_agent(parameters=args, player=self.ui, speak=self.queued_speak),
+                    lambda: _action("dev_agent")(parameters=args, player=self.ui, speak=self.queued_speak),
                     log=self.ui.write_log,
                 )
                 result = (f"Dev-agent started in background for: {goal}. "
@@ -1089,7 +1116,7 @@ class MomoLive:
                 self.ui.write_log(f"[bg-start] coding_agent: {goal[:70]}")
                 run_background(
                     "coding_agent", goal,
-                    lambda: coding_agent(parameters=args, player=self.ui, speak=self.queued_speak),
+                    lambda: _action("coding_agent")(parameters=args, player=self.ui, speak=self.queued_speak),
                     log=self.ui.write_log,
                 )
                 result = (f"Coding-agent started in background for: {goal}. "
@@ -1117,19 +1144,19 @@ class MomoLive:
                           "as a background update when done, then announce it.")
 
             elif name == "web_search":
-                r = await loop.run_in_executor(None, lambda: web_search_action(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("web_search_action")(parameters=args, player=self.ui))
                 result = r or "Done."
 
             elif name == "computer_control":
-                r = await loop.run_in_executor(None, lambda: computer_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("computer_control")(parameters=args, player=self.ui))
                 result = r or "Done."
 
             elif name == "game_updater":
-                r = await loop.run_in_executor(None, lambda: game_updater(parameters=args, player=self.ui, speak=self.speak))
+                r = await loop.run_in_executor(None, lambda: _action("game_updater")(parameters=args, player=self.ui, speak=self.speak))
                 result = r or "Done."
 
             elif name == "flight_finder":
-                r = await loop.run_in_executor(None, lambda: flight_finder(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("flight_finder")(parameters=args, player=self.ui))
                 result = r or "Done."
             elif name == "adb_control":
                 if not args.get("device"):
@@ -1155,10 +1182,10 @@ class MomoLive:
                     except Exception as _e:
                         print(f"[MOMO] router-taala miss: {_e}")
                 if not _routed:
-                    r = await loop.run_in_executor(None, lambda: adb_control(parameters=args, player=self.ui))
+                    r = await loop.run_in_executor(None, lambda: _action("adb_control")(parameters=args, player=self.ui))
                     result = r or "Done."
             elif name == "router_control":
-                r = await loop.run_in_executor(None, lambda: router_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("router_control")(parameters=args, player=self.ui))
                 result = r or "Done."
             elif name == "phone_agent":
                 if not args.get("device"):
@@ -1172,30 +1199,30 @@ class MomoLive:
                 self.ui.write_log(f"[bg-start] phone_agent: {goal[:70]}")
                 run_background(
                     "phone_agent", goal,
-                    lambda: phone_agent(parameters=args, player=self.ui),
+                    lambda: _action("phone_agent")(parameters=args, player=self.ui),
                     log=self.ui.write_log,
                 )
                 result = (f"Phone-agent started in background for: {goal}. "
                           "Keep talking — no waiting. The result will arrive automatically "
                           "as a background update when done, then announce it.")
             elif name == "notion_control":
-                r = await loop.run_in_executor(None, lambda: notion_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("notion_control")(parameters=args, player=self.ui))
                 result = r or "Done."
             elif name == "termux_control":
-                r = await loop.run_in_executor(None, lambda: termux_control(parameters=args, player=self.ui))
+                r = await loop.run_in_executor(None, lambda: _action("termux_control")(parameters=args, player=self.ui))
                 result = r or "Done."
             elif name == "mission_control":
                 if str((args or {}).get("action", "")).lower() == "pull":
                     self.ui.write_log("[bg-start] mission pull+process")
                     run_background(
                         "mission_pull", "mission data",
-                        lambda: mission_control(parameters=args, player=self.ui),
+                        lambda: _action("mission_control")(parameters=args, player=self.ui),
                         log=self.ui.write_log,
                     )
                     result = ("Mission kheench raha hoon background me — photos, "
                               "awaaz, Notion sab khud hoga. Hote hi bataunga, sir.")
                 else:
-                    r = await loop.run_in_executor(None, lambda: mission_control(parameters=args, player=self.ui))
+                    r = await loop.run_in_executor(None, lambda: _action("mission_control")(parameters=args, player=self.ui))
                     result = r or "Done."
             elif name == "pair_qr":
                 def _do_pair_qr():
@@ -1282,6 +1309,7 @@ class MomoLive:
 
     async def _listen_audio(self):
         print("[MOMO] 🎤 Mic started")
+        import sounddevice as sd
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
@@ -1373,6 +1401,7 @@ class MomoLive:
 
     async def _play_audio(self):
         print("[MOMO] 🔊 Play started")
+        import sounddevice as sd
         loop = asyncio.get_event_loop()
 
         stream = sd.RawOutputStream(
@@ -1396,7 +1425,7 @@ class MomoLive:
             stream.close()
 
     async def run(self):
-        client = genai.Client(
+        client = _genai().Client(
             api_key=_get_api_key(),
             http_options={"api_version": "v1beta"}
         )

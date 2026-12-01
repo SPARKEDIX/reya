@@ -38,3 +38,6 @@ Thumbs.db
 dist/
 build/
 *.apk
+
+# graphify knowledge graph (regenerates via /graphify)
+graphify-out/
