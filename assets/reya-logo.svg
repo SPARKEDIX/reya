@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#041b2d" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#000911" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#00060a" stop-opacity="1"/>
+    </radialGradient>
+
+    <!-- Cyan Glow Filter -->
+    <filter id="coreGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur1"/>
+      <feGaussianBlur stdDeviation="20" result="blur2"/>
+      <feGaussianBlur stdDeviation="40" result="blur3"/>
+      <feMerge>
+        <feMergeNode in="blur3"/>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="subtleGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Linear Gradients for Hexagon & Waves -->
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#70f3ff"/>
+      <stop offset="50%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#008cb4"/>
+    </linearGradient>
+
+    <linearGradient id="hexFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#00d4ff" stop-opacity="0.02"/>
+    </linearGradient>
+
+    <linearGradient id="textGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a6f7ff"/>
+      <stop offset="50%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#5de5ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark Navy Canvas -->
+  <rect width="800" height="800" fill="#00060a"/>
+  <rect width="800" height="800" fill="url(#bgGlow)"/>
+
+  <!-- Logo Mark Center at (400, 340) -->
+  <g id="logo-mark" transform="translate(400, 340)">
+    <!-- Ambient Core Aura -->
+    <circle cx="0" cy="0" r="140" fill="#00d4ff" opacity="0.06" filter="url(#coreGlow)"/>
+
+    <!-- Outer Thin Orbit Ring -->
+    <circle cx="0" cy="0" r="136" fill="none" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.35" stroke-dasharray="8 6 2 6"/>
+    <circle cx="0" cy="0" r="150" fill="none" stroke="#00d4ff" stroke-width="1" stroke-opacity="0.15"/>
+    <circle cx="0" cy="0" r="120" fill="none" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+
+    <!-- Orbit Accent Dots -->
+    <circle cx="0" cy="-136" r="3" fill="#00d4ff" filter="url(#subtleGlow)"/>
+    <circle cx="117.8" cy="68" r="2.5" fill="#00d4ff" filter="url(#subtleGlow)"/>
+    <circle cx="-117.8" cy="68" r="2.5" fill="#00d4ff" filter="url(#subtleGlow)"/>
+
+    <!-- Outer Hexagon Shell (Facet Accents) -->
+    <!-- Pointy-topped hexagon radius 95: (0, -95), (82.27, -47.5), (82.27, 47.5), (0, 95), (-82.27, 47.5), (-82.27, -47.5) -->
+    <polygon points="0,-95 82.27,-47.5 82.27,47.5 0,95 -82.27,47.5 -82.27,-47.5"
+             fill="url(#hexFill)"
+             stroke="#00d4ff"
+             stroke-width="3"
+             stroke-linejoin="round"
+             stroke-opacity="0.9"
+             filter="url(#coreGlow)"/>
+
+    <!-- Inner Concentric Hexagon Grid Lines -->
+    <polygon points="0,-82 71.01,-41 71.01,41 0,82 -71.01,41 -71.01,-41"
+             fill="none"
+             stroke="#00d4ff"
+             stroke-width="1"
+             stroke-opacity="0.25"/>
+
+    <!-- Subtle AI Core Node Connections -->
+    <line x1="0" y1="-82" x2="0" y2="-50" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+    <line x1="71.01" y1="-41" x2="43.3" y2="-25" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+    <line x1="71.01" y1="41" x2="43.3" y2="25" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+    <line x1="0" y1="82" x2="0" y2="50" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+    <line x1="-71.01" y1="41" x2="-43.3" y2="25" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+    <line x1="-71.01" y1="-41" x2="-43.3" y2="-25" stroke="#00d4ff" stroke-width="1.5" stroke-opacity="0.4"/>
+
+    <!-- Hexagon Vertex Glow Points -->
+    <circle cx="0" cy="-95" r="3.5" fill="#ffffff" filter="url(#subtleGlow)"/>
+    <circle cx="82.27" cy="-47.5" r="3" fill="#a6f7ff" filter="url(#subtleGlow))"/>
+    <circle cx="82.27" cy="47.5" r="3" fill="#a6f7ff" filter="url(#subtleGlow)"/>
+    <circle cx="0" cy="95" r="3.5" fill="#a6f7ff" filter="url(#subtleGlow)"/>
+    <circle cx="-82.27" cy="47.5" r="3" fill="#a6f7ff" filter="url(#subtleGlow)"/>
+    <circle cx="-82.27" cy="-47.5" r="3" fill="#a6f7ff" filter="url(#subtleGlow)"/>
+
+    <!-- Sound Wave Pulse Bars (Inside Core, symmetric around cx=0, cy=0) -->
+    <!-- Center pulse bars with graduated heights and rounded pill caps -->
+    <g id="soundwave" filter="url(#oreGlow)">
+      <!-- bar 0 (center) -->
+      <line x1="0" y1="-38" x2="0" y2="38" stroke="url(#cyanGrad)" stroke-width="4.5" stroke-linecap="round"/>
+      
+      <!-- bar 1 (inner pair) -->
+      <line x1="-12" y1="-28" x2="-12" y2="28" stroke="url(#cyanGrad)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="12" y1="-28" x2="12" y2="28" stroke="url(#cyanGrad)" stroke-width="4" stroke-linecap="round"/>
+
+      <!-- bar 2 (mid pair - peak flare) -->
+      <line x1="-24" y1="-44" x2="-24" y2="44" stroke="url(#cyanGrad)" stroke-width="4" stroke-linecap="round"/>
+      <line x1="24" y1="-44" x2="24" y2="44" stroke="url(#cyanGrad)" stroke-width="4" stroke-linecap="round"/>
+
+      <!-- bar 3 -->
+      <line x1="-36" y1="-22" x2="-36" y2="22" stroke="url(#cyanGrad)" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="36" y1="-22" x2="36" y2="22" stroke="url(#cyanGrad)" stroke-width="3.5" stroke-linecap="round"/>
+
+      <!-- bar 4 -->
+      <line x1="-48" y1="-12" x2="-48" y2="12" stroke="url(#cyanGrad)" stroke-width="3" stroke-linecap="round" stroke-opacity="0.85"/>
+      <line x1="48" y1="-12" x2="48" y2="12" stroke="url(#cyanGrad)" stroke-width="3" stroke-linecap="round" stroke-opacity="0.85"/>
+
+      <!-- bar 5 (outermost subtle dots) -->
+      <line x1="-58" y1="-4" x2="-58" y2="4" stroke="url(#cyanGrad)" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.6"/>
+      <line x1="58" y1="-4" x2="58" y2="4" stroke="url(#cyanGrad)" stroke-width="2.5" stroke-linecap="round" stroke-opacity="0.6"/>
+    </g>
+
+    <!-- Center Pulse Core Glow Sparkle -->
+    <circle cx="0" cy="0" r="2.5" fill="#ffffff" filter="url(#subtleGlow)"/>
+  </g>
+
+  <!-- Wordmark 'REYA' Below Mark -->
+  <!-- Centered horizontally at x=400, baseline at y=575 -->
+  <g id="wordmark" filter="url(#subtleGlow)">
+    <text x="400" y="580"
+          font-family="system-ui, -apple-system, 'SF Pro Display', 'Space Grotesk', 'Orbitron', 'Montserrat', sans-serif"
+          font-size="52"
+          font-weight="900"
+          letter-spacing="0.32em"
+          text-anchor="middle"
+          fill="url(#textGrad)">REYA</text>
+  </g>
+</svg>

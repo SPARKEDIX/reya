@@ -33,6 +33,9 @@ datas = [
     (str(ROOT / "core" / "prompt.txt"), "core"),
     (str(ROOT / "config" / "app_index.json"), "config"),
     (str(ROOT / "config" / "app_alias.json"), "config"),
+    (str(ROOT / "assets" / "reya.ico"), "assets"),
+    (str(ROOT / "assets" / "reya-logo.svg"), "assets"),
+    (str(ROOT / "assets" / "reya-logo-1024.png"), "assets"),
 ]
 
 a = Analysis(
@@ -43,7 +46,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
-    excludes=["pytest", "tests"],
+    excludes=["pytest", "tests", "PySide6", "tkinter"],
     noarchive=False,
 )
 
@@ -60,6 +63,7 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,  # <-- no CMD window on launch
+    icon=str(ROOT / "assets" / "reya.ico"),  # REYA logo (Stitch-designed)
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

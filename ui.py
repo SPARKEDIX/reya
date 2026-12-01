@@ -2999,9 +2999,28 @@ class MomoUI:
         self._app = QApplication.instance() or QApplication(sys.argv)
         _setup_devanagari_fonts()
         self._app.setStyle("Fusion")
+        self._set_window_icon()
         self._win = MainWindow(face_path)
         self._win.show()
         self.root = _RootShim(self._app)
+
+    def _set_window_icon(self):
+        """Load the REYA logo (.ico) from the bundled assets and set it on
+        the app/taskbar icon. Works in dev (assets/ in repo) and frozen
+        (sys._MEIPASS/assets/) builds; silently skips if missing."""
+        try:
+            from PyQt6.QtGui import QIcon
+            cands = []
+            meipass = getattr(sys, "_MEIPASS", None)
+            if meipass:
+                cands.append(Path(meipass) / "assets" / "reya.ico")
+            cands.append(_base_dir() / "assets" / "reya.ico")
+            for c in cands:
+                if c.is_file():
+                    self._app.setWindowIcon(QIcon(str(c)))
+                    return
+        except Exception:
+            pass
 
     @property
     def muted(self) -> bool:
